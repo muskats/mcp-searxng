@@ -5,13 +5,21 @@ from mcp_searxng.clients.searxng import SearXNGClient # Imports the specific cli
 from mcp_searxng.config import settings # Accesses global configuration settings (e.g., API URL).
 from mcp_searxng.models import SearchRequest, SearchResponse # Imports necessary data structures.
 
+_service: SearchService | None = None
+
+
+def _get_service() -> SearchService:
+    global _service
+    if _service is None:
+        _service = SearchService(SearXNGClient(settings.searxng_url))
+    return _service
+
+
 async def web_search(tool_input: dict): # The main public function called by the FastAPI endpoint.
     # 1. Data Validation/Input Parsing: Creates a validated request object from the raw dictionary input.
     request = SearchRequest(**tool_input) 
-    # 2. Client Initialization: Instantiates the low-level API client using configured settings.
-    client = SearXNGClient(settings.searxng_url)  # Ensure settings are correctly imported
-    # 3. Service Initialization: Passes the client to the service layer, which holds the business logic.
-    service = SearchService(client)
+    # 2. Reuse one service/client for the lifetime of the process.
+    service = _get_service()
 
     # Executes the search through the service layer and awaits the structured response.
     results = await service.search(request)

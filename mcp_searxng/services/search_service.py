@@ -21,12 +21,12 @@ class SearchService:
         """
         try:
             # 1. Call the raw client to get JSON response
-            raw_response = await self.client.search(request.query, request.num_results)
+            raw_response = await self.client.search(request.query)
             
             normalized_results: List[dict] = []
             seen_urls: set[str] = set()
 
-            for item in raw_response.results:
+            for item in raw_response.get('results', []):
                 # 2. Deduplication Check
                 if item['url'] in seen_urls:
                     continue
