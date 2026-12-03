@@ -1,73 +1,63 @@
+import html
+import logging
 import re
-from typing import List
+
 from mcp_searxng.clients.searxng import SearXNGClient
 from mcp_searxng.models import SearchRequest, SearchResponse
+
+log = logging.getLogger(__name__)
+
+SNIPPET_MAX_LEN = 300
+_TAG_RE = re.compile(r"<[^>]*>")
+_WS_RE = re.compile(r"\s+")
+
+
+def clean_text(text: object) -> str:
+    """Strip HTML tags, decode entities and collapse whitespace."""
+    if not isinstance(text, str):
+        return ""
+    text = html.unescape(_TAG_RE.sub(" ", text))
+    return _WS_RE.sub(" ", text).strip()
+
 
 class SearchService:
     def __init__(self, client: SearXNGClient):
         self.client = client
 
-    @staticmethod
-    def _strip_html(text: str) -> str:
-        """Removes basic HTML tags from a string."""
-        clean = re.compile('<.*?>')
-        return re.sub(clean, '', text)
-
     async def search(self, request: SearchRequest) -> SearchResponse:
-        """
-        Performs the core business logic: calling raw HTTP service, 
-        normalizing data, filtering results, and handling errors safely.
-        Returns a structured SearchResponse object.
+        """Query SearXNG and normalize the results.
+
+        Never raises: any failure is logged and yields an empty result list.
         """
         try:
-            # 1. Call the raw client to get JSON response
-            raw_response = await self.client.search(request.query)
-            
-            normalized_results: List[dict] = []
-            seen_urls: set[str] = set()
-
-            for item in raw_response.get('results', []):
-                # 2. Deduplication Check
-                if item['url'] in seen_urls:
-                    continue
-                seen_urls.add(item['url'])
-
-                # 3. Data Normalization and Cleaning
-                title = self._strip_html(item.get('title', '')).strip()
-                url = item.get('url', '').strip()
-                snippet_raw = item.get('content', '') # Using 'content' as per instructions
-                
-                # Strip HTML and trim snippet to max 300 chars
-                snippet_clean = self._strip_html(snippet_raw).strip()[:300]
-                
-                if not title or not url: 
-                    continue # Skip results missing critical data
-
-                normalized_results.append({
-                    'title': title,
-                    'url': url,
-                    'snippet': snippet_clean if snippet_clean else '' # Use empty string, never null
-                })
-            
-            return SearchResponse(results=normalized_results)
-        except ValueError as e:
-            # CATCH 1: Specific error from client (e.g., JSON failure, connection failure).
-            # This means the API was called but failed to provide data.
-            print(f"[ERROR] Handled search failure gracefully: {e}")
-            return SearchResponse(results=[]) # CRITICAL: Return empty list on known error
+            raw = await self.client.search(request.query)
         except Exception as e:
-            # CATCH 2: All other unexpected errors (network, service crash).
-            print(f"[FATAL] An unhandled system error occurred in the search service: {e}")
-            return SearchResponse(results=[]) # CRITICAL: Return empty list on fatal error
+            log.error("searxng request failed: %s", e)
+            return SearchResponse(results=[])
 
+        items = raw.get("results") if isinstance(raw, dict) else None
+        if not isinstance(items, list):
+            log.warning("unexpected searxng response shape")
+            return SearchResponse(results=[])
 
+        results: list[dict] = []
+        seen: set[str] = set()
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            url = item.get("url")
+            url = url.strip() if isinstance(url, str) else ""
+            title = clean_text(item.get("title"))
+            if not url or not title or url in seen:
+                continue
+            seen.add(url)
 
-        except ValueError as e:
-            # CATCH 1: Specific error from client (e.g., JSON failure, connection failure).
-            # This means the API was called but failed to provide data.
-            print(f"[ERROR] Handled search failure gracefully: {e}")
-            return SearchResponse(results=[]) # CRITICAL: Return empty list on known error
-        except Exception as e:
-            # CATCH 2: All other unexpected errors (network, service crash).
-            print(f"[FATAL] An unhandled system error occurred in the search service: {e}")
-            return SearchResponse(results=[]) # CRITICAL: Return empty list on fatal error
+            results.append({
+                "title": title,
+                "url": url,
+                "snippet": clean_text(item.get("content"))[:SNIPPET_MAX_LEN].rstrip(),
+            })
+            if len(results) >= request.num_results:
+                break
+
+        return SearchResponse(results=results)
