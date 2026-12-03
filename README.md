@@ -12,7 +12,7 @@ The application adheres strictly to the Model Context Protocol (MCP) specificati
 
 This project requires several components to function correctly:
 
-1.  **Python Environment:** Python 3.11 or newer.
+1.  **Python Environment:** Python 3.10 or newer.
 2.  **Docker:** Docker is required for containerizing the search service.
 3.  **SearXNG Instance:** A running SearXNG instance must be accessible. The MCP server expects to communicate with this backend via its HTTP API endpoints. **The SearXNG container/service must be operational before testing.**
 
@@ -25,6 +25,75 @@ This project requires several components to function correctly:
 ## Deployment (Docker)
 
 The service is containerized for maximum portability and ease of use.
+
+### 1. Enable JSON output in SearXNG
+
+SearXNG only serves HTML by default and answers `403` to `format=json`. Add `json` to the formats in its `settings.yml`:
+
+```yaml
+search:
+  formats:
+    - html
+    - json
+```
+
+### 2. Build the image
+
+```sh
+docker build -t mcp-searxng .
+```
+
+### 3. Run it
+
+The server talks MCP over STDIO, so it needs `-i`:
+
+```sh
+docker run -i --rm -e SEARXNG_URL=http://host.docker.internal:8080 mcp-searxng
+```
+
+On Linux add `--add-host=host.docker.internal:host-gateway` if SearXNG runs on the host. You can also put both containers on the same Docker network and use the SearXNG container name instead.
+
+### LM Studio
+
+Add this to `mcp.json` (Program → Install → Edit mcp.json):
+
+```json
+{
+  "mcpServers": {
+    "searxng": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "-e", "SEARXNG_URL=http://host.docker.internal:8080", "mcp-searxng"]
+    }
+  }
+}
+```
+
+### Configuration
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SEARXNG_URL` | `http://localhost:8080` | Base URL of the SearXNG instance |
+| `SEARXNG_TIMEOUT` | `10` | Request timeout in seconds |
+| `SEARXNG_LANGUAGE` | *(instance default)* | Search language, e.g. `en` or `de-DE` |
+| `SEARXNG_SAFESEARCH` | *(instance default)* | `0` off, `1` moderate, `2` strict |
+| `LOG_LEVEL` | `INFO` | Log level (logs go to stderr) |
+
+### Tool
+
+`web_search(query, num_results=5, time_range=None)`
+
+- `num_results`: 1–10
+- `time_range`: optional, one of `day`, `week`, `month`, `year`
+
+Returns `{"results": [{"title", "url", "snippet"}]}`. On any error it returns `{"results": []}`.
+
+### Running without Docker
+
+```sh
+pip install -e '.[dev]'
+SEARXNG_URL=http://localhost:8080 mcp-searxng   # or: python -m mcp_searxng.server
+pytest
+```
 
 ## Development Context and Implementation Details
 
