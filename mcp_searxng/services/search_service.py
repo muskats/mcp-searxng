@@ -8,6 +8,8 @@ from mcp_searxng.models import SearchRequest, SearchResponse
 log = logging.getLogger(__name__)
 
 SNIPPET_MAX_LEN = 300
+# Block-level tags become a space so words don't run together; inline tags just vanish.
+_BLOCK_TAG_RE = re.compile(r"</?(?:br|p|div|li|ul|ol|tr|td|h[1-6])\b[^>]*>", re.IGNORECASE)
 _TAG_RE = re.compile(r"<[^>]*>")
 _WS_RE = re.compile(r"\s+")
 
@@ -16,7 +18,8 @@ def clean_text(text: object) -> str:
     """Strip HTML tags, decode entities and collapse whitespace."""
     if not isinstance(text, str):
         return ""
-    text = html.unescape(_TAG_RE.sub(" ", text))
+    text = _TAG_RE.sub("", _BLOCK_TAG_RE.sub(" ", text))
+    text = html.unescape(text)
     return _WS_RE.sub(" ", text).strip()
 
 
