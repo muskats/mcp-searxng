@@ -1,15 +1,21 @@
-from pydantic_settings import BaseSettings
+from typing import Literal
 
-# Defines the settings class, inheriting from BaseSettings for environment variable loading. 
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
 class Settings(BaseSettings):
-    # The base URL for the SearXNG instance. This defaults to a local development setup.
-    searxng_url: str = "http://localhost:8080"  # Default SearXNG URL
+    """Runtime settings, read from environment variables or a .env file."""
 
-    class Config:
-        # Specifies the file name where environment variables are loaded from (e.g., .env).
-        env_file = ".env"
-        # Defines the encoding used when reading the specified environment file.
-        env_file_encoding = "utf-8"
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-# Initializes the settings object, loading values from the configured sources.
+    searxng_url: str = "http://localhost:8080"
+    searxng_timeout: float = Field(default=10.0, gt=0)
+    # e.g. "en", "de-DE"; empty means let SearXNG decide
+    searxng_language: str = ""
+    # 0 = off, 1 = moderate, 2 = strict; None uses the instance default
+    searxng_safesearch: int | None = Field(default=None, ge=0, le=2)
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+
+
 settings = Settings()

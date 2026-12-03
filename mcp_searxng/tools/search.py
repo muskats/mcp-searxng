@@ -16,7 +16,13 @@ def _get_service() -> SearchService:
     # One client for the lifetime of the process so connections get reused.
     global _service
     if _service is None:
-        _service = SearchService(SearXNGClient(settings.searxng_url))
+        client = SearXNGClient(
+            settings.searxng_url,
+            timeout=settings.searxng_timeout,
+            language=settings.searxng_language,
+            safesearch=settings.searxng_safesearch,
+        )
+        _service = SearchService(client)
     return _service
 
 

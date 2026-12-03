@@ -1,8 +1,10 @@
 from mcp.server.mcpserver import MCPServer
 
+from mcp_searxng.config import settings
 from mcp_searxng.tools.search import web_search as run_web_search
 
-mcp = MCPServer("mcp-searxng")
+# MCPServer sets up logging on stderr; stdout stays reserved for the protocol.
+mcp = MCPServer("mcp-searxng", log_level=settings.log_level)
 
 
 @mcp.tool()
