@@ -17,7 +17,7 @@ class SearXNGClient:
         self.safesearch = safesearch
         self._http = http or httpx.AsyncClient(timeout=timeout)
 
-    async def search(self, query: str) -> dict:
+    async def search(self, query: str, time_range: str | None = None) -> dict:
         """Run a search and return the decoded JSON body.
 
         Raises httpx.HTTPError on network/HTTP failures and ValueError on bad JSON.
@@ -25,6 +25,8 @@ class SearXNGClient:
         params: dict[str, str | int] = {"q": query, "format": "json", "pageno": 1}
         if self.language:
             params["language"] = self.language
+        if time_range:
+            params["time_range"] = time_range
         if self.safesearch is not None:
             params["safesearch"] = self.safesearch
 

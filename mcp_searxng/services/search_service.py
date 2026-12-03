@@ -33,7 +33,7 @@ class SearchService:
         Never raises: any failure is logged and yields an empty result list.
         """
         try:
-            raw = await self.client.search(request.query)
+            raw = await self.client.search(request.query, time_range=request.time_range)
         except Exception as e:
             log.error("searxng request failed: %s", e)
             return SearchResponse(results=[])

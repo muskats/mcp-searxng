@@ -45,3 +45,14 @@ async def test_http_error_raises():
     client = make_client(lambda r: httpx.Response(403, text="forbidden"))
     with pytest.raises(httpx.HTTPStatusError):
         await client.search("x")
+
+
+async def test_time_range_param():
+    seen = {}
+
+    def handler(request):
+        seen["params"] = request.url.params
+        return httpx.Response(200, json={})
+
+    await make_client(handler).search("x", time_range="month")
+    assert seen["params"]["time_range"] == "month"

@@ -11,7 +11,8 @@ class FakeClient:
         self.payload = payload
         self.exc = exc
 
-    async def search(self, query):
+    async def search(self, query, time_range=None):
+        self.time_range = time_range
         if self.exc:
             raise self.exc
         return self.payload
@@ -68,3 +69,13 @@ async def test_client_error_gives_empty():
     service = SearchService(FakeClient(exc=RuntimeError("boom")))
     resp = await service.search(SearchRequest(query="q"))
     assert resp.results == []
+
+
+async def test_passes_time_range():
+    client = FakeClient({"results": []})
+    await SearchService(client).search(SearchRequest(query="q", time_range="Week"))
+    assert client.time_range == "week"
+
+
+def test_blank_time_range_is_none():
+    assert SearchRequest(query="q", time_range=" ").time_range is None
