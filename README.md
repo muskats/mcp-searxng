@@ -37,7 +37,16 @@ search:
     - json
 ```
 
-### 2. Build the image
+### 2. Get the image
+
+Pull a released image:
+
+```sh
+docker pull ghcr.io/muskats/mcp-searxng:latest
+docker tag ghcr.io/muskats/mcp-searxng:latest mcp-searxng
+```
+
+or build it yourself:
 
 ```sh
 docker build -t mcp-searxng .
