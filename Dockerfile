@@ -1,23 +1,21 @@
-# Use the required base image
 FROM python:3.11-slim
 
-# Set environment variable for unbuffered output (critical for STDIO communication)
-ENV PYTHONUNBUFFERED 1
+# Unbuffered output matters for STDIO transport
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# Set working directory in the container
 WORKDIR /app
 
-# Copy dependency files first to leverage Docker caching
-COPY requirements.txt .
+COPY pyproject.toml README.md LICENSE ./
+COPY mcp_searxng ./mcp_searxng
+RUN pip install . && rm -rf /app/*
 
-# Install dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+RUN useradd --create-home --uid 1000 app
+USER app
 
-# Copy all remaining source code
-COPY . .
+# Point this at your SearXNG instance, e.g. -e SEARXNG_URL=http://host.docker.internal:8080
+ENV SEARXNG_URL=http://localhost:8080
 
-# The entrypoint specifies how the container should run, using 'mcp_searxng' 
-# as the module name for server.py (assuming a package structure).
-ENTRYPOINT ["/bin/sh", "-c", "python server.py; tail -f /dev/null"]
-# Define the command if running without arguments (optional, but good practice)
-CMD []
+ENTRYPOINT ["python", "-m", "mcp_searxng.server"]
