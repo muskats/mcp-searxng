@@ -1,6 +1,6 @@
 import httpx
 from pydantic import ValidationError
-from models import SearchRequest, SearchResponse
+from mcp_searxng.models import SearchRequest, SearchResponse
 
 
 class SearXNGClient:

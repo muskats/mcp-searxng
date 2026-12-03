@@ -1,9 +1,9 @@
 # tools/search.py
 # This module orchestrates the search process by combining services and clients.
-from services.search_service import SearchService # Imports the service layer logic.
-from clients.searxng import SearXNGClient # Imports the specific client implementation.
-from config import settings # Accesses global configuration settings (e.g., API URL).
-from models import SearchRequest, SearchResponse # Imports necessary data structures.
+from mcp_searxng.services.search_service import SearchService # Imports the service layer logic.
+from mcp_searxng.clients.searxng import SearXNGClient # Imports the specific client implementation.
+from mcp_searxng.config import settings # Accesses global configuration settings (e.g., API URL).
+from mcp_searxng.models import SearchRequest, SearchResponse # Imports necessary data structures.
 
 async def web_search(tool_input: dict): # The main public function called by the FastAPI endpoint.
     # 1. Data Validation/Input Parsing: Creates a validated request object from the raw dictionary input.

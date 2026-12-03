@@ -1,9 +1,6 @@
-import sys
-# Add the current directory to sys.path to resolve relative imports in container environment
-sys.path.append(".")
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from tools.search import web_search
+from mcp_searxng.tools.search import web_search
 
 # Initializes the FastAPI application instance.
 app = FastAPI()  # must come BEFORE decorators

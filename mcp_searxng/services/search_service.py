@@ -1,7 +1,7 @@
 import re
 from typing import List
-from ..clients.searxng import SearXNGClient
-from ..models import SearchRequest, SearchResponse
+from mcp_searxng.clients.searxng import SearXNGClient
+from mcp_searxng.models import SearchRequest, SearchResponse
 
 class SearchService:
     def __init__(self, client: SearXNGClient):
