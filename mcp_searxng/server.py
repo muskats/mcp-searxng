@@ -1,23 +1,22 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from mcp_searxng.tools.search import web_search
+from mcp.server.mcpserver import MCPServer
 
-# Initializes the FastAPI application instance.
-app = FastAPI()  # must come BEFORE decorators
+from mcp_searxng.tools.search import web_search as run_web_search
 
-# Adds CORS middleware to allow cross-origin requests from any source,
-# enabling frontend compatibility during development or deployment.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+mcp = MCPServer("mcp-searxng")
 
-@app.post("/web_search")
-# Defines the API endpoint for web search requests.
-# It accepts a JSON payload (dictionary) containing search parameters.
-async def web_search_endpoint(tool_input: dict):
-    # Calls the core business logic function to perform and structure the web search.
-    return await web_search(tool_input)
+
+@mcp.tool()
+async def web_search(query: str, num_results: int = 5) -> dict:
+    """Search the web through SearXNG.
+
+    Returns up to num_results (1-10) results, each with title, url and snippet.
+    """
+    return await run_web_search({"query": query, "num_results": num_results})
+
+
+def main() -> None:
+    mcp.run("stdio")
+
+
+if __name__ == "__main__":
+    main()
